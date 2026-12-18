@@ -39,7 +39,7 @@ export const HomePage = () => {
   // Fixed for the life of the page, so the badge does not move rows at midnight.
   const today = useMemo(() => getTodaysDate(), []);
 
-  const { loading, list, error, loadMore } = useFetch(search, limit);
+  const { loading, list, error, loadMore, updateDay } = useFetch(search, limit);
   const dayTags = useDayTags();
   const loader = useRef(null);
   const rows = useMemo(() => foldFullDays(list), [list]);
@@ -82,7 +82,7 @@ export const HomePage = () => {
           <div id="scroller" className="mb-3">
             {rows.map(({ row, full }) => row.collapse ?
                 <Collapse key={(row.more ? 'more-' : '') + dateToString(row.date)} row={row} setImagePath={setImagePath} dayTags={dayTags} /> :
-                <Row key={dateToString(row.date)} row={row} setImagePath={setImagePath} dayTags={dayTags} extraBlank={!full}
+                <Row key={dateToString(row.date)} row={row} setImagePath={setImagePath} dayTags={dayTags} extraBlank={!full} onEntriesChange={updateDay}
                     memories={equalsDate(row.date, today) ? memories : noMemories} />
             )}
             {loading && <p>Loading...</p>}

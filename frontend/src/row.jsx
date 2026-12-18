@@ -11,24 +11,18 @@ import { LinkCard } from './cards/link-card.jsx';
 import { DayTags } from './day-tags.jsx';
 
 export const Row = React.memo(({ row, setImagePath, label = null, minGroups = 0, linkDay = true, memories = [],
-    dayTags = null, openTags = false, extraBlank = true }) =>  {
+    dayTags = null, openTags = false, extraBlank = true, onEntriesChange = null }) =>  {
 
     const [entryGroups, setEntryGroups] = useState(() => groupEntries(row.entries, minGroups, extraBlank));
     const [showMemories, setShowMemories] = useState(false);
 
+    // With onEntriesChange the owner of the list learns the day's entries, so it can
+    // re-lay the day out (the home page folds a full day's blank row away).
     const replace = (entry, index) => {
-        setEntryGroups((prev) => {
-
-            let outerIndex = Math.floor(index / 3);
-            let innerIndex = index % 3;
-            let newGroups = [...prev];
-            let newGroup = [...newGroups[outerIndex]];
-
-            newGroup[innerIndex] = entry;
-            newGroups[outerIndex] = newGroup;
-
-            return padGroups(newGroups, minGroups, extraBlank);
-        });
+        const groups = entryGroups.map((group) => [...group]);
+        groups[Math.floor(index / 3)][index % 3] = entry;
+        setEntryGroups(padGroups(groups, minGroups, extraBlank));
+        if (onEntriesChange) onEntriesChange(row.date, groups.flat().filter((e) => e.entry_type !== 'blank'));
     };
 
     useEffect(() => {

@@ -160,6 +160,24 @@ func TestLinkRedirectToPrivateHostIsBlocked(t *testing.T) {
 	}
 }
 
+// TestPreviewImageRetriesTransientFailure keeps the thumbnail when the image host fails once.
+func TestPreviewImageRetriesTransientFailure(t *testing.T) {
+	failed := false
+	a, _ := networkApp(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/image.png" && !failed {
+			failed = true
+			http.Error(w, "unavailable", 503)
+		} else if r.URL.Path == "/image.png" {
+			w.Write(pngBytes)
+		} else {
+			io.WriteString(w, `<meta property="og:image" content="/image.png">`)
+		}
+	}, nil)
+	if e := entryResult(t, link(a, "https://example.com/")); e.EntryData["path"] == nil {
+		t.Fatal(e)
+	}
+}
+
 // TestUnusablePreviewsDoNotBreakBookmarks retains a valid bookmark without ever returning an unsafe external preview.
 func TestUnusablePreviewsDoNotBreakBookmarks(t *testing.T) {
 	for _, image := range []string{"", "https://[broken", "http://example.com/image", "https://internal.example/image", "/unsupported", "/missing"} {

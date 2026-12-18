@@ -7,6 +7,7 @@ import { Collapse } from "./collapse.jsx";
 import { Row } from "./row.jsx";
 import { ImageModal } from "./image-modal.jsx";
 import { BasePage } from "./base-page.jsx";
+import { foldFullDays } from "./timeline.js";
 
 const limit = 30;
 const noMemories = [];
@@ -38,9 +39,10 @@ export const HomePage = () => {
   // Fixed for the life of the page, so the badge does not move rows at midnight.
   const today = useMemo(() => getTodaysDate(), []);
 
-  const { loading, list, error, loadMore } = useFetch(search, limit);
+  const { loading, list, error, loadMore, updateDay } = useFetch(search, limit);
   const dayTags = useDayTags();
   const loader = useRef(null);
+  const rows = useMemo(() => foldFullDays(list), [list]);
 
 
   // The other years today has been written on, for the badge on today's row.
@@ -78,9 +80,9 @@ export const HomePage = () => {
       <div className={`wrapper lg-margin-top`} style={{ height: '630px' }}>
         <div className={`container`}>
           <div id="scroller" className="mb-3">
-            {list.map((row,i) => row.collapse ? 
-                <Collapse key={dateToString(row.date)} row={row} setImagePath={setImagePath} dayTags={dayTags} /> :
-                <Row key={dateToString(row.date)} row={row} setImagePath={setImagePath} dayTags={dayTags}
+            {rows.map(({ row, full }) => row.collapse ?
+                <Collapse key={(row.more ? 'more-' : '') + dateToString(row.date)} row={row} setImagePath={setImagePath} dayTags={dayTags} /> :
+                <Row key={dateToString(row.date)} row={row} setImagePath={setImagePath} dayTags={dayTags} extraBlank={!full} onEntriesChange={updateDay}
                     memories={equalsDate(row.date, today) ? memories : noMemories} />
             )}
             {loading && <p>Loading...</p>}

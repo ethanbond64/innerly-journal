@@ -43,6 +43,14 @@ export const useFetch = (search, limit) => {
         setLoading(false);
     }, [search, limit]);
 
+    // A card added or deleted on the page, so the day is laid out from its real entries.
+    const updateDay = useCallback((date, entries) => {
+        const page = cursor.current;
+        if (!page) return;
+        page.rows = page.rows.map((row) => row.date === date ? { ...row, entries } : row);
+        setList(page.rows);
+    }, []);
+
     useEffect(() => {
         cursor.current = { offset: 0, rows: [], today: getTodaysDate(), done: false, busy: false };
         setList([]);
@@ -50,5 +58,5 @@ export const useFetch = (search, limit) => {
         return () => { cursor.current = null; };
     }, [loadMore]);
 
-    return { loading, list, error, loadMore };
+    return { loading, list, error, loadMore, updateDay };
 };

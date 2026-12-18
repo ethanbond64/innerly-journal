@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.1.5] - 2026-12-17
+
+### Changed
+- Days with full rows of entries tuck their empty row behind a "(more)" button instead of showing a blank row.
+
+### Fixed
+- Link thumbnails that failed to download on the first try are retried.
+
 ## [v0.1.4] - 2026-11-30
 
 ### Changed

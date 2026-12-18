@@ -11,29 +11,23 @@ import { LinkCard } from './cards/link-card.jsx';
 import { DayTags } from './day-tags.jsx';
 
 export const Row = React.memo(({ row, setImagePath, label = null, minGroups = 0, linkDay = true, memories = [],
-    dayTags = null, openTags = false }) =>  {
+    dayTags = null, openTags = false, extraBlank = true, onEntriesChange = null }) =>  {
 
-    const [entryGroups, setEntryGroups] = useState(() => groupEntries(row.entries, minGroups));
+    const [entryGroups, setEntryGroups] = useState(() => groupEntries(row.entries, minGroups, extraBlank));
     const [showMemories, setShowMemories] = useState(false);
 
+    // With onEntriesChange the owner of the list learns the day's entries, so it can
+    // re-lay the day out (the home page folds a full day's blank row away).
     const replace = (entry, index) => {
-        setEntryGroups((prev) => {
-
-            let outerIndex = Math.floor(index / 3);
-            let innerIndex = index % 3;
-            let newGroups = [...prev];
-            let newGroup = [...newGroups[outerIndex]];
-
-            newGroup[innerIndex] = entry;
-            newGroups[outerIndex] = newGroup;
-
-            return padGroups(newGroups, minGroups);
-        });
+        const groups = entryGroups.map((group) => [...group]);
+        groups[Math.floor(index / 3)][index % 3] = entry;
+        setEntryGroups(padGroups(groups, minGroups, extraBlank));
+        if (onEntriesChange) onEntriesChange(row.date, groups.flat().filter((e) => e.entry_type !== 'blank'));
     };
 
     useEffect(() => {
-        setEntryGroups(groupEntries(row.entries, minGroups));
-    }, [row.entries, minGroups]);
+        setEntryGroups(groupEntries(row.entries, minGroups, extraBlank));
+    }, [row.entries, minGroups, extraBlank]);
 
     const createCard = (entry, replace) => {
         switch (entry.entry_type) {
@@ -57,7 +51,7 @@ export const Row = React.memo(({ row, setImagePath, label = null, minGroups = 0,
             }
             <div className="row shadow-sm">
                 <div className="col-sm-3">
-                    { i > 0 ? 
+                    { i > 0 || row.more ? 
                         null :
                         <h3 id="title" className="datelabel" >
                             { linkDay ?
@@ -87,7 +81,7 @@ export const Row = React.memo(({ row, setImagePath, label = null, minGroups = 0,
     ));
 });
 
-const groupEntries = (entries, minGroups) => {
+const groupEntries = (entries, minGroups, extraBlank) => {
     const sorted = [...entries].sort((a, b) => textFirst(a) - textFirst(b));
     const groups = [];
     for (let i = 0; i < sorted.length; i += 3) {
@@ -95,7 +89,7 @@ const groupEntries = (entries, minGroups) => {
         while (group.length < 3) group.push({ entry_type: 'blank' });
         groups.push(group);
     }
-    return padGroups(groups, minGroups);
+    return padGroups(groups, minGroups, extraBlank);
 };
 
 const textFirst = (entry) => entry.entry_type === 'text' ? 0 : 1;
@@ -110,12 +104,13 @@ const blankGroup = () => {
 
 //
 // There is always somewhere to add to: one group of blanks if every card is
-// taken. minGroups then holds the row open to a minimum height, which the day
-// page uses so a sparse day still fills the page.
+// taken, unless extraBlank is off because the caller offers that row itself.
+// minGroups then holds the row open to a minimum height, which the day page
+// uses so a sparse day still fills the page.
 //
-const padGroups = (groups, minGroups = 0) => {
+const padGroups = (groups, minGroups = 0, extraBlank = true) => {
     let containsBlanks = groups.some((group) => group.some((entry) => entry.entry_type === 'blank'));
-    if (!containsBlanks) {
+    if (extraBlank && !containsBlanks) {
         groups.push(blankGroup());
     }
     while (groups.length < minGroups) {

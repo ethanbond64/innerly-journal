@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"net/http"
 	"net/netip"
@@ -149,8 +150,16 @@ func (a *App) processLinkEntry(ctx context.Context, userID int64, link string) (
 		return data, nil
 	}
 	imageURL := finalURL.ResolveReference(relative).String()
-	image, _, _, err := a.fetch(ctx, imageURL, 20*time.Second)
+	// Preview hosts fail transiently and a missed preview is never refetched, so retry once.
+	var image []byte
+	for attempt := 0; attempt < 2; attempt++ {
+		image, _, _, err = a.fetch(ctx, imageURL, 20*time.Second)
+		if err == nil && validateImage(image) != "" {
+			break
+		}
+	}
 	if err != nil || validateImage(image) == "" {
+		log.Printf("link preview image unavailable: %v", err)
 		return data, nil
 	}
 	file, err := a.processFileEntry(userID, "preview."+validateImage(image), image)

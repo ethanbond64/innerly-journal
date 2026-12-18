@@ -35,3 +35,18 @@ export const appendEmptyDays = (rows, count, today) => {
     }
     return result;
 };
+
+// A day whose cards are all filled would end in a row of blanks. Fold that row
+// into a "(more)" collapse, together with any gap of empty days right after it.
+export const foldFullDays = (rows) => {
+    const result = [];
+    for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        const full = !row.collapse && row.entries.length > 0 && row.entries.length % 3 === 0;
+        result.push({ row, full });
+        if (!full) continue;
+        const gap = rows[i + 1]?.collapse ? rows[++i] : null;
+        result.push({ row: { date: row.date, endDate: gap ? gap.endDate || gap.date : null, collapse: true, more: true, entries: [] }, full: false });
+    }
+    return result;
+};

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { appendEntries, appendEmptyDays } from '../src/timeline.js';
+import { appendEntries, appendEmptyDays, foldFullDays } from '../src/timeline.js';
 
 const today = new Date(2026, 5, 10, 23, 59);
 const entry = (id, day) => ({ id, functional_datetime: new Date(2026, 5, day, 12).toISOString() });
@@ -57,4 +57,25 @@ test('empty days asked for before anything is rendered start at today', () => {
     const rows = appendEmptyDays([], 2, today);
     assert.deepEqual(rows.map((row) => row.date.getDate()), [10, 9, 8]);
     assert.equal(rows[0].date, today);
+});
+
+test('a full day hides its blank row behind a "(more)" collapse that absorbs the gap after it', () => {
+    const rows = foldFullDays(appendEntries([], [entry(1, 10), entry(2, 10), entry(3, 10), entry(4, 7)], today));
+    assert.deepEqual(rows.map(({ row, full }) => [row.date.getDate(), full, !!row.more]), [[10, true, false], [10, false, true], [7, false, false]]);
+    assert.equal(rows[1].row.endDate.getDate(), 8);
+});
+
+test('a full day followed by another day only offers its own extra row', () => {
+    const rows = foldFullDays(appendEntries([], [entry(1, 10), entry(2, 10), entry(3, 10), entry(4, 9)], today));
+    assert.equal(rows.length, 3);
+    assert.equal(rows[1].row.more, true);
+    assert.equal(rows[1].row.endDate, null);
+    assert.equal(rows[2].row.date.getDate(), 9);
+});
+
+test('days that are not full are left as they are', () => {
+    const list = appendEntries([], [entry(1, 10), entry(2, 10), entry(3, 7)], today);
+    const rows = foldFullDays(list);
+    assert.deepEqual(rows.map(({ row }) => row), list);
+    assert.ok(rows.every(({ full }) => !full));
 });
